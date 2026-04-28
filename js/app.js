@@ -1020,8 +1020,8 @@ function exportEventsToExcel() {
 
 /* ==================== HELPERS ==================== */
 function canWrite() {
-    const role = currentProfile?.role || 'utilisateur';
-    return role === 'admin' || role === 'qualité';
+    // Tous les utilisateurs ont maintenant les droits d'écriture
+    return true; 
 }
 
 function countEventsByDept(deptId) {
