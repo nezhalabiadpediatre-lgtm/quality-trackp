@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QualityTrack — Suivi Événements Qualité</title>
+    <meta name="description" content="Plateforme centrale de suivi des événements qualité par département">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    
+    <!-- SheetJS (Excel Export) -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    
+    <!-- Supabase -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.0/dist/umd/supabase.min.js"></script>
+    
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <!-- ==================== LOGIN SCREEN ==================== -->
+    <div id="login-screen" class="login-screen">
+        <div class="login-card">
+            <div class="login-brand">
+                <div class="brand-icon">
+                    <i data-lucide="shield-check"></i>
+                </div>
+                <h1>QualityTrack</h1>
+                <p>Suivi des événements qualité par département</p>
+            </div>
+            
+            <form id="login-form" class="login-form">
+                <div class="form-group">
+                    <label for="login-email">Adresse email</label>
+                    <div class="input-icon">
+                        <i data-lucide="mail" class="input-prefix-icon"></i>
+                        <input type="email" id="login-email" placeholder="vous@entreprise.fr" required autocomplete="email">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="login-password">Mot de passe</label>
+                    <div class="input-icon">
+                        <i data-lucide="lock" class="input-prefix-icon"></i>
+                        <input type="password" id="login-password" placeholder="••••••••" required autocomplete="current-password">
+                        <button type="button" class="toggle-password" onclick="togglePassword('login-password')">
+                            <i data-lucide="eye"></i>
+                        </button>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block" id="login-btn">
+                    <span>Se connecter</span>
+                    <i data-lucide="arrow-right"></i>
+                </button>
+            </form>
+            
+            <div class="login-divider">
+                <span>Pas encore de compte ?</span>
+            </div>
+            
+            <form id="register-form" class="register-form">
+                <div class="form-group">
+                    <label for="reg-email">Adresse email</label>
+                    <div class="input-icon">
+                        <i data-lucide="mail" class="input-prefix-icon"></i>
+                        <input type="email" id="reg-email" placeholder="vous@entreprise.fr" required autocomplete="email">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="reg-password">Mot de passe</label>
+                    <div class="input-icon">
+                        <i data-lucide="lock" class="input-prefix-icon"></i>
+                        <input type="password" id="reg-password" placeholder="8 caractères minimum" required minlength="8" autocomplete="new-password">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="reg-fullname">Nom complet</label>
+                    <div class="input-icon">
+                        <i data-lucide="user" class="input-prefix-icon"></i>
+                        <input type="text" id="reg-fullname" placeholder="Jean Dupont" required autocomplete="name">
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-secondary btn-block" id="register-btn">
+                    <span>Créer un compte</span>
+                    <i data-lucide="user-plus"></i>
+                </button>
+            </form>
+            
+            <div class="login-info">
+                <p><i data-lucide="info" class="icon-sm"></i> Après inscription, un administrateur devra valider votre rôle.</p>
+            </div>
+        </div>
+        
+        <div class="login-visual">
+            <div class="visual-content">
+                <h2>Centralisez votre <span class="gradient-text">qualité</span></h2>
+                <p>Gérez les déviations, CAPA, réclamations et actions de maîtrise des risques en un seul endroit.</p>
+                <div class="visual-features">
+                    <div class="vfeat"><i data-lucide="layout-dashboard"></i><span>Tableau de bord</span></div>
+                    <div class="vfeat"><i data-lucide="filter"></i><span>Filtres avancés</span></div>
+                    <div class="vfeat"><i data-lucide="download"></i><span>Export Excel</span></div>
+                    <div class="vfeat"><i data-lucide="history"></i><span>Historique complet</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== APP CONTAINER ==================== -->
+    <div id="app-container" class="app-container hidden">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-icon-sm">
+                    <i data-lucide="shield-check"></i>
+                </div>
+                <span class="brand-text">QualityTrack</span>
+                <button class="sidebar-close" id="sidebar-close" onclick="toggleSidebar()">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <a href="#" class="nav-item active" data-page="dashboard" onclick="navigateTo('dashboard')">
+                    <i data-lucide="layout-dashboard"></i>
+                    <span>Tableau de bord</span>
+                </a>
+                <a href="#" class="nav-item" data-page="departments" onclick="navigateTo('departments')">
+                    <i data-lucide="building-2"></i>
+                    <span>Départements</span>
+                </a>
+                <a href="#" class="nav-item" data-page="event-types" onclick="navigateTo('event-types')">
+                    <i data-lucide="tags"></i>
+                    <span>Types d'événements</span>
+                </a>
+                <a href="#" class="nav-item" data-page="events" onclick="navigateTo('events')">
+                    <i data-lucide="clipboard-list"></i>
+                    <span>Événements qualité</span>
+                </a>
+                <a href="#" class="nav-item admin-only hidden" data-page="users" onclick="navigateTo('users')">
+                    <i data-lucide="users"></i>
+                    <span>Utilisateurs</span>
+                </a>
+            </nav>
+            
+            <div class="sidebar-footer">
+                <a href="#" class="nav-item" data-page="profile" onclick="navigateTo('profile')">
+                    <img id="user-avatar" src="" alt="Avatar" class="avatar-sm hidden">
+                    <div id="user-avatar-placeholder" class="avatar-placeholder-sm">
+                        <i data-lucide="user"></i>
+                    </div>
+                    <div class="user-info">
+                        <span id="user-name" class="user-name">Utilisateur</span>
+                        <span id="user-role" class="user-role">Rôle</span>
+                    </div>
+                </a>
+                <button class="btn btn-ghost btn-sm btn-block" onclick="logout()">
+                    <i data-lucide="log-out"></i>
+                    <span>Déconnexion</span>
+                </button>
+            </div>
+        </aside>
+        
+        <!-- Overlay pour mobile -->
+        <div class="sidebar-overlay" id="sidebar-overlay" onclick="toggleSidebar()"></div>
+        
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <header class="topbar">
+                <button class="menu-toggle" onclick="toggleSidebar()">
+                    <i data-lucide="menu"></i>
+                </button>
+                <h2 id="page-title" class="page-title">Tableau de bord</h2>
+                <div class="topbar-actions">
+                    <button class="btn btn-ghost btn-icon" id="refresh-btn" onclick="refreshCurrentPage()" title="Rafraîchir">
+                        <i data-lucide="refresh-cw"></i>
+                    </button>
+                    <button class="btn btn-primary btn-sm" id="new-event-quick" onclick="navigateTo('event-form')">
+                        <i data-lucide="plus"></i>
+                        <span class="hide-mobile">Nouvel événement</span>
+                    </button>
+                </div>
+            </header>
+            
+            <!-- ==================== PAGES ==================== -->
+            
+            <!-- DASHBOARD -->
+            <section id="page-dashboard" class="page active">
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-icon kpi-blue"><i data-lucide="clipboard-list"></i></div>
+                        <div class="kpi-data">
+                            <span id="kpi-total-events" class="kpi-value">—</span>
+                            <span class="kpi-label">Événements totaux</span>
+                        </div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-icon kpi-amber"><i data-lucide="clock"></i></div>
+                        <div class="kpi-data">
+                            <span id="kpi-in-progress" class="kpi-value">—</span>
+                            <span class="kpi-label">En cours</span>
+                        </div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-icon kpi-green"><i data-lucide="check-circle-2"></i></div>
+                        <div class="kpi-data">
+                            <span id="kpi-completed" class="kpi-value">—</span>
+                            <span class="kpi-label">Réalisés</span>
+                        </div>
+                    </div>
+                    <div class="kpi-card">
+                        <div class="kpi-icon kpi-rose"><i data-lucide="alert-triangle"></i></div>
+                        <div class="kpi-data">
+                            <span id="kpi-overdue" class="kpi-value">—</span>
+                            <span class="kpi-label">En retard</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="dashboard-grid">
+                    <div class="dash-card">
+                        <div class="dash-header">
+                            <h3><i data-lucide="bar-chart-3"></i> Répartition par type</h3>
+                        </div>
+                        <div class="dash-body">
+                            <canvas id="chart-types"></canvas>
+                        </div>
+                    </div>
+                    <div class="dash-card">
+                        <div class="dash-header">
+                            <h3><i data-lucide="pie-chart"></i> Répartition par statut</h3>
+                        </div>
+                        <div class="dash-body">
+                            <canvas id="chart-status"></canvas>
+                        </div>
+                    </div>
+                    <div class="dash-card wide">
+                        <div class="dash-header">
+                            <h3><i data-lucide="building-2"></i> Événements par département</h3>
+                        </div>
+                        <div class="dash-body">
+                            <canvas id="chart-depts"></canvas>
+                        </div>
+                    </div>
+                    <div class="dash-card">
+                        <div class="dash-header">
+                            <h3><i data-lucide="activity"></i> Activité récente</h3>
+                        </div>
+                        <div class="dash-body no-padding">
+                            <div id="recent-activity-list" class="activity-list">
+                                <div class="activity-empty">Chargement...</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="dash-card">
+                        <div class="dash-header">
+                            <h3><i data-lucide="calendar-clock"></i> Actions à venir</h3>
+                        </div>
+                        <div class="dash-body no-padding">
+                            <div id="upcoming-actions-list" class="activity-list">
+                                <div class="activity-empty">Chargement...</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- DEPARTMENTS -->
+            <section id="page-departments" class="page">
+                <div class="page-toolbar">
+                    <div class="search-box">
+                        <i data-lucide="search"></i>
+                        <input type="text" id="dept-search" placeholder="Rechercher un département..." oninput="filterDepartments()">
+                    </div>
+                    <button class="btn btn-primary" onclick="openDepartmentModal()">
+                        <i data-lucide="plus"></i>
+                        <span class="hide-mobile">Nouveau département</span>
+                    </button>
+                </div>
+                <div id="departments-grid" class="cards-grid">
+                    <div class="loading-state">Chargement des départements...</div>
+                </div>
+            </section>
+            
+            <!-- EVENT TYPES -->
+            <section id="page-event-types" class="page">
+                <div class="page-toolbar">
+                    <div class="search-box">
+                        <i data-lucide="search"></i>
+                        <input type="text" id="type-search" placeholder="Rechercher un type..." oninput="filterEventTypes()">
+                    </div>
+                    <button class="btn btn-primary" onclick="openEventTypeModal()">
+                        <i data-lucide="plus"></i>
+                        <span class="hide-mobile">Nouveau type</span>
+                    </button>
+                </div>
+                <div id="event-types-grid" class="cards-grid">
+                    <div class="loading-state">Chargement des types...</div>
+                </div>
+            </section>
+            
+            <!-- EVENTS LIST -->
+            <section id="page-events" class="page">
+                <div class="filters-bar">
+                    <div class="filter-group">
+                        <label>Type</label>
+                        <select id="filter-type" onchange="applyEventFilters()">
+                            <option value="">Tous</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Département</label>
+                        <select id="filter-dept" onchange="applyEventFilters()">
+                            <option value="">Tous</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Statut</label>
+                        <select id="filter-status" onchange="applyEventFilters()">
+                            <option value="">Tous</option>
+                            <option value="En cours">En cours</option>
+                            <option value="Réalisé">Réalisé</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label>Du</label>
+                        <input type="date" id="filter-date-from" onchange="applyEventFilters()">
+                    </div>
+                    <div class="filter-group">
+                        <label>Au</label>
+                        <input type="date" id="filter-date-to" onchange="applyEventFilters()">
+                    </div>
+                    <div class="filter-group">
+                        <label>Responsable</label>
+                        <input type="text" id="filter-responsible" placeholder="Nom..." oninput="applyEventFilters()">
+                    </div>
+                    <button class="btn btn-ghost btn-sm" onclick="resetEventFilters()">
+                        <i data-lucide="x"></i> Réinitialiser
+                    </button>
+                    <button class="btn btn-secondary btn-sm" onclick="exportEventsToExcel()">
+                        <i data-lucide="download"></i> Excel
+                    </button>
+                </div>
+                
+                <div class="table-responsive">
+                    <table class="data-table" id="events-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Type</th>
+                                <th>Département</th>
+                                <th>Date</th>
+                                <th>Description</th>
+                                <th>Responsable</th>
+                                <th>Date prévue</th>
+                                <th>Statut</th>
+                                <th>Créé par</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="events-tbody">
+                            <tr><td colspan="10" class="loading-cell">Chargement...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div id="events-empty" class="empty-state hidden">
+                    <i data-lucide="inbox"></i>
+                    <p>Aucun événement ne correspond aux filtres.</p>
+                </div>
+            </section>
+            
+            <!-- EVENT FORM (CREATE / EDIT) -->
+            <section id="page-event-form" class="page">
+                <div class="form-page">
+                    <div class="form-card">
+                        <div class="form-header">
+                            <h2 id="event-form-title">Nouvel événement qualité</h2>
+                            <p id="event-form-subtitle">Renseignez les informations de l'événement</p>
+                        </div>
+                        <form id="event-form" onsubmit="saveEvent(event)">
+                            <input type="hidden" id="event-id">
+                            
+                            <div class="form-row">
+                                <div class="form-group form-group-half">
+                                    <label for="ev-type">Type d'événement <span class="required">*</span></label>
+                                    <select id="ev-type" required>
+                                        <option value="">Sélectionner...</option>
+                                    </select>
+                                </div>
+                                <div class="form-group form-group-half">
+                                    <label for="ev-dept">Département <span class="required">*</span></label>
+                                    <select id="ev-dept" required>
+                                        <option value="">Sélectionner...</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="form-row">
+                                <div class="form-group form-group-half">
+                                    <label for="ev-date">Date <span class="required">*</span></label>
+                                    <input type="date" id="ev-date" required>
+                                </div>
+                                <div class="form-group form-group-half">
+                                    <label for="ev-status">Statut <span class="required">*</span></label>
+                                    <select id="ev-status" required>
+                                        <option value="En cours">En cours</option>
+                                        <option value="Réalisé">Réalisé</option>
+                                    </select>
+                                </div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="ev-description">Description <span class="required">*</span></label>
+                                <textarea id="ev-description" rows="3" placeholder="Décrivez l'événement qualité..." required></textarea>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="ev-action">Action <span class="required">*</span></label>
+                                <textarea id="ev-action" rows="2" placeholder="Action corrective / préventive..." required></textarea>
+                            </div>
+                            
+                            <div class="form-row">
+                                <div class="form-group form-group-half">
+                                    <label for="ev-responsible">Responsable d'action <span class="required">*</span></label>
+                                    <input type="text" id="ev-responsible" placeholder="Nom du responsable" required>
+                                </div>
+                                <div class="form-group form-group-half">
+                                    <label for="ev-recurrence">Récurrence</label>
+                                    <input type="text" id="ev-recurrence" placeholder="Ex: Mensuelle, Annuelle...">
+                                </div>
+                            </div>
+                            
+                            <div class="form-row">
+                                <div class="form-group form-group-half">
+                                    <label for="ev-planned-date">Date prévue <span class="required">*</span></label>
+                                    <input type="date" id="ev-planned-date" required>
+                                </div>
+                                <div class="form-group form-group-half">
+                                    <label for="ev-completion-date">Date de réalisation</label>
+                                    <input type="date" id="ev-completion-date">
+                                </div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label for="ev-root-cause">Cause racine <span class="required">*</span></label>
+                                <textarea id="ev-root-cause" rows="2" placeholder="Analyse de la cause racine..." required></textarea>
+                            </div>
+                            
+                            <div class="form-actions">
+                                <button type="button" class="btn btn-ghost" onclick="navigateTo('events')">Annuler</button>
+                                <button type="submit" class="btn btn-primary" id="event-save-btn">
+                                    <i data-lucide="save"></i> Enregistrer
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- EVENT DETAIL -->
+            <section id="page-event-detail" class="page">
+                <div class="detail-page">
+                    <div class="detail-header">
+                        <button class="btn btn-ghost btn-sm" onclick="navigateTo('events')">
+                            <i data-lucide="arrow-left"></i> Retour
+                        </button>
+                        <div class="detail-actions">
+                            <button class="btn btn-primary btn-sm" id="detail-edit-btn" onclick="editCurrentEvent()">
+                                <i data-lucide="pencil"></i> Modifier
+                            </button>
+                            <button class="btn btn-danger btn-sm" id="detail-delete-btn" onclick="deleteCurrentEvent()">
+                                <i data-lucide="trash-2"></i> Supprimer
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="detail-card">
+                        <div class="detail-title-row">
+                            <span id="detail-type-badge" class="badge">Type</span>
+                            <span id="detail-status-badge" class="badge badge-green">Statut</span>
+                        </div>
+                        <h2 id="detail-title">Titre / Description courte</h2>
+                        <div class="detail-meta">
+                            <span><i data-lucide="building-2"></i> <span id="detail-dept">Département</span></span>
+                            <span><i data-lucide="calendar"></i> <span id="detail-date">Date</span></span>
+                            <span><i data-lucide="user"></i> <span id="detail-creator">Créé par</span></span>
+                            <span><i data-lucide="clock"></i> <span id="detail-created">Date création</span></span>
+                        </div>
+                        
+                        <div class="detail-sections">
+                            <div class="detail-section">
+                                <h4><i data-lucide="align-left"></i> Description</h4>
+                                <p id="detail-description">—</p>
+                            </div>
+                            <div class="detail-section">
+                                <h4><i data-lucide="check-square"></i> Action</h4>
+                                <p id="detail-action">—</p>
+                            </div>
+                            <div class="detail-grid">
+                                <div class="detail-section">
+                                    <h4><i data-lucide="user-check"></i> Responsable</h4>
+                                    <p id="detail-responsible">—</p>
+                                </div>
+                                <div class="detail-section">
+                                    <h4><i data-lucide="repeat"></i> Récurrence</h4>
+                                    <p id="detail-recurrence">—</p>
+                                </div>
+                                <div class="detail-section">
+                                    <h4><i data-lucide="calendar-clock"></i> Date prévue</h4>
+                                    <p id="detail-planned">—</p>
+                                </div>
+                                <div class="detail-section">
+                                    <h4><i data-lucide="calendar-check"></i> Date de réalisation</h4>
+                                    <p id="detail-completion">—</p>
+                                </div>
+                                <div class="detail-section wide">
+                                    <h4><i data-lucide="search"></i> Cause racine</h4>
+                                    <p id="detail-root-cause">—</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="detail-card">
+                        <h3><i data-lucide="history"></i> Historique des modifications</h3>
+                        <div id="detail-history" class="history-list">
+                            <div class="history-empty">Aucun historique</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            
+            <!-- USERS (ADMIN ONLY) -->
+            <section id="page-users" class="page">
+                <div class="page-toolbar">
+                    <div class="search-box">
+                        <i data-lucide="search"></i>
+                        <input type="text" id="user-search" placeholder="Rechercher un utilisateur..." oninput="filterUsers()">
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="data-table" id="users-table">
+                        <thead>
+                            <tr>
+                                <th>Email</th>
+                                <th>Nom</th>
+                                <th>Rôle</th>
+                                <th>Inscription</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="users-tbody">
+                            <tr><td colspan="5" class="loading-cell">Chargement...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+            
+            <!-- PROFILE -->
+            <section id="page-profile" class="page">
+                <div class="form-page narrow">
+                    <div class="form-card">
+                        <div class="form-header">
+                            <h2>Mon profil</h2>
+                        </div>
+                        <form id="profile-form" onsubmit="saveProfile(event)">
+                            <div class="form-group">
+                                <label>Adresse email</label>
+                                <input type="email" id="profile-email" disabled>
+                            </div>
+                            <div class="form-group">
+                                <label for="profile-fullname">Nom complet</label>
+                                <input type="text" id="profile-fullname" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Rôle</label>
+                                <input type="text" id="profile-role" disabled>
+                            </div>
+                            <div class="form-actions">
+                                <button type="submit" class="btn btn-primary">Mettre à jour le profil</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+    
+    <!-- ==================== MODALS ==================== -->
+    
+    <!-- Department Modal -->
+    <div class="modal-overlay hidden" id="modal-department">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="dept-modal-title">Nouveau département</h3>
+                <button class="btn btn-ghost btn-icon" onclick="closeModal('modal-department')"><i data-lucide="x"></i></button>
+            </div>
+            <form onsubmit="saveDepartment(event)">
+                <input type="hidden" id="dept-modal-id">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="dept-modal-name">Nom <span class="required">*</span></label>
+                        <input type="text" id="dept-modal-name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="dept-modal-desc">Description</label>
+                        <textarea id="dept-modal-desc" rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost" onclick="closeModal('modal-department')">Annuler</button>
+                    <button type="submit" class="btn btn-primary">Enregistrer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Event Type Modal -->
+    <div class="modal-overlay hidden" id="modal-event-type">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="type-modal-title">Nouveau type d'événement</h3>
+                <button class="btn btn-ghost btn-icon" onclick="closeModal('modal-event-type')"><i data-lucide="x"></i></button>
+            </div>
+            <form onsubmit="saveEventType(event)">
+                <input type="hidden" id="type-modal-id">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="type-modal-name">Nom <span class="required">*</span></label>
+                        <input type="text" id="type-modal-name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="type-modal-desc">Description</label>
+                        <textarea id="type-modal-desc" rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost" onclick="closeModal('modal-event-type')">Annuler</button>
+                    <button type="submit" class="btn btn-primary">Enregistrer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- User Role Modal -->
+    <div class="modal-overlay hidden" id="modal-user-role">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Modifier le rôle</h3>
+                <button class="btn btn-ghost btn-icon" onclick="closeModal('modal-user-role')"><i data-lucide="x"></i></button>
+            </div>
+            <form onsubmit="saveUserRole(event)">
+                <input type="hidden" id="user-role-modal-id">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="user-role-modal-select">Rôle</label>
+                        <select id="user-role-modal-select">
+                            <option value="utilisateur">Utilisateur</option>
+                            <option value="qualité">Qualité</option>
+                            <option value="admin">Administrateur</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-ghost" onclick="closeModal('modal-user-role')">Annuler</button>
+                    <button type="submit" class="btn btn-primary">Enregistrer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Toast Container -->
+    <div id="toast-container" class="toast-container"></div>
+    
+    <script src="js/config.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
